@@ -1,0 +1,286 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payroll Desk | PF & ESIC Calculator</title>
+<style>
+:root{color-scheme:light;--ink:#13263a;--muted:#4b6073;--line:#dbe5e9;--accent:#116952;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f0f5f5;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:#102a36;color:white;padding:17px max(5%,calc((100% - 1160px)/2));display:flex;align-items:center;gap:12px;font-weight:750}
+header small{margin-left:auto;color:#b7d6d2;font-size:.875rem}
+.mark{display:grid;place-items:center;width:36px;height:36px;background:#aaf0d5;color:#102a36;border-radius:10px;font-size:.85rem}
+main{max-width:1200px;margin:auto;padding:36px 20px}
+.intro{margin-bottom:26px}.intro p{margin:8px 0 0}
+h1{font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.055em;line-height:1.1;margin:0}
+p,small{color:var(--muted)}small{display:block;line-height:1.5}
+.layout{display:grid;grid-template-columns:minmax(0,1.19fr) minmax(0,1fr);gap:22px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;margin:0 0 16px;box-shadow:0 5px 18px #17354508}
+.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+h2{margin:0 0 12px;font-size:1.2rem;letter-spacing:-.025em}.panel-heading h2{margin:0}
+fieldset{border:0;border-top:1px solid var(--line);margin:20px 0 0;padding:14px 0 0;min-width:0}
+legend{font-weight:750;padding-right:10px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:6px}
+label{display:block;font-size:.875rem;font-weight:650}
+input,select{width:100%;min-width:0;margin-top:5px;padding:10px;border:1px solid #b8c8cd;border-radius:9px;background:#f8fbfb;color:inherit;font:inherit;min-height:43px}
+select{appearance:none;padding-right:33px;background-image:linear-gradient(45deg,transparent 50%,#365764 50%),linear-gradient(135deg,#365764 50%,transparent 50%);background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px;background-repeat:no-repeat}
+input:disabled{opacity:.55}
+button{border:0;border-radius:9px;padding:10px 13px;background:var(--accent);color:white;font:650 .875rem/1.5 system-ui;cursor:pointer}
+button.secondary{background:#e9f0f1;color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #31a383;outline-offset:2px}
+.hero{background:linear-gradient(118deg,#102a36,#164f46);color:white;border:0;padding:25px}
+.hero strong{display:block;color:#b5f7dd;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.055em;line-height:1.2;overflow-wrap:anywhere}
+.hero p{color:#c8e1dd;margin:8px 0 0}
+dl{margin:0}dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+dd{margin:0;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#employee div:last-child,#employer div:nth-last-child(2){font-weight:750;color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}a{color:var(--accent)}summary{cursor:pointer;font-weight:700}
+.error{color:#9c2525;margin-bottom:0}[hidden]{display:none!important}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.hero{grid-area:auto}}
+@media(max-width:420px){main{padding:24px 12px}.card{padding:16px}.fields{grid-template-columns:1fr}header small{font-size:.78rem}}
+</style>
+<header><span class="mark" aria-hidden="true">PD</span>Payroll Desk <small>India · Monthly payroll</small></header>
+<main><div class="intro"><h1>PF &amp; ESIC Salary Calculator</h1><p>Calculate earned salary, statutory deductions and employer contributions. Export a payroll summary or print an employee payslip.</p></div>
+<div class="layout"><form class="card" id="form"><div class="panel-heading"><h2>Payroll inputs</h2><button class="secondary" type="reset">Reset</button></div><fieldset><legend>Attendance &amp; overtime</legend>
+<label>Salary input mode<select id="mode"><option value="0">Enter earned amounts</option><option value="1">Prorate monthly amounts by attendance</option></select></label>
+<div id="attendance" class="fields" hidden>
+<label>Salary days<input id="days" type="number" min="1" max="31" value="30" step="1"></label>
+<label>Payable days<input id="paid" type="number" min="0" max="31" value="30" step="0.5"></label>
+<label>OT hours<input id="hours" type="number" min="0" max="744" step="0.01"></label>
+<label>OT hourly rate (₹)<input id="hourly" type="number" min="0" max="100000" step="0.01"></label>
+</div><p><small id="attendanceNote"></small></p></fieldset>
+<div id="fields"></div>
+<fieldset><legend>State Professional Tax</legend>
+<div class="fields">
+<label id="ptManualField">Manual PT amount<input type="number" id="pt" min="0" max="100000000" step=".01"></label>
+<label>Payroll state<select id="ptState"><option value="manual">Manual / other state</option><option value="jh">Jharkhand</option><option value="mh">Maharashtra</option><option value="tg">Telangana</option><option value="ap">Andhra Pradesh</option></select></label>
+<label id="ptWageField" hidden>Monthly PT wage override<input type="number" id="ptWage" min="0" max="100000000" step=".01" placeholder="Defaults to earned gross"></label>
+<label id="ptAnnualField" hidden>Annual PT wages<input type="number" id="ptAnnual" min="0" max="1200000000" step=".01" placeholder="Defaults to monthly wages × 12"></label>
+<label id="ptCategoryField" hidden>Maharashtra salary category<select id="ptCategory"><option value="men">Men</option><option value="women">Women</option></select></label>
+<label id="ptExemptField" hidden>PT exemption<select id="ptExempt"><option value="no">Standard slab</option><option value="yes">Employee qualifies for exemption</option></select></label>
+</div>
+<p><small id="ptNote"></small></p>
+</fieldset>
+<fieldset><legend>Payslip details</legend><div class="fields">
+<label>Employee name<input id="name" maxlength="100"></label>
+<label>Employee ID<input id="empId" maxlength="50"></label>
+<label>Designation<input id="designation" maxlength="100"></label>
+<label>Site / company<input id="site" maxlength="100"></label>
+<label>Salary month<input id="month" type="month"></label>
+</div></fieldset><p id="error" class="error" role="status"></p></form>
+<section class="results" aria-label="Payroll results"><div class="card hero" aria-live="polite">Estimated monthly in-hand<strong id="net"></strong><p id="annual"></p></div><div class="card"><h2>Employee salary breakup</h2><dl id="employee"></dl><details><summary>View calculation details</summary><ul id="formulas"></ul></details></div><div class="card employer"><h2>Employer contributions &amp; cost</h2><dl id="employer"></dl><p><small id="basis"></small></p><div class="actions"><button type="button" id="print">Payslip preview &amp; print</button><a id="csv" class="export-link" download="payroll-summary.csv">Download CSV</a><button type="button" id="copyCsv" class="secondary">View CSV text</button></div><p id="exportStatus" role="status"></p><textarea id="csvText" aria-label="Payroll CSV text" readonly hidden></textarea></div>
+<div class="card"><details><summary>Calculation assumptions and sources</summary><p>Enter payroll-approved PF and ESI wage bases when they differ from the defaults. ESI Auto uses the coverage wages and the selected ceiling. Choose Continue coverage if an existing insured employee crosses the ceiling during the contribution period.</p><p>Enter earned salary components for attendance or loss of pay. Choose a supported state for estimated Professional Tax or enter it manually. Enter TDS from payroll. Jharkhand monthly PT is an estimate equal to the annual slab divided by 12. Use manual PT for payroll-specific collection adjustments. Employer cost includes only the items shown, plus any employer additions entered.</p><p>PF and EPS are rounded to the nearest rupee. Each ESI contribution is rounded up to the next rupee. Use the average daily wage field to apply the employee ESI exemption at ₹176 or less.</p><a href="https://pmvbry-cdn.epfindia.gov.in/wp-content/uploads/2025/08/Annual_Report_2023-24.pdf#page=34">EPFO contribution reference</a> · <a href="https://esic.gov.in/attachments/citizens_charter/citizens_charter_1751627535.pdf#page=30">ESIC contribution reference</a><br>Professional Tax schedules: <a href="https://ctax.jharkhand.gov.in/documents/10231/0/A%2BGiant%2BLeap%2B-%2BRevenue%2BAugmentation/7074ea1d-d15d-4840-8171-3eaefbc2b05f?version=1.0#page=36">Jharkhand</a> · <a href="https://www.mahagst.gov.in/public/uploads/mvatservices/1760346808Maharashtra%20Profession%20Tax%20Act%201975.pdf#page=29">Maharashtra</a> · <a href="https://ptax.tgct.gov.in/tgportal/AllActs/APPT/APPTSchedule.aspx">Telangana</a> · <a href="https://greythr.freshdesk.com/support/solutions/articles/1060000050185-what-are-the-professional-tax-slab-rates-in-andhra-pradesh-">Andhra Pradesh (greytHR)</a></details></div></section></div></main>
+<dialog id="preview" aria-labelledby="previewTitle"><div class="actions preview-actions"><button type="button" id="printNow">Print / Save as PDF</button><button type="button" class="secondary" id="closePreview">Close</button></div><p class="preview-help">If the print dialog does not open in an embedded preview, open Payroll Desk in a browser tab and use Ctrl+P (Windows) or ⌘+P (Mac).</p>
+<article id="payslip">
+<div class="slip-head"><div><p id="slipCompany"></p><h1 id="previewTitle">Monthly payslip</h1></div><div id="slipMonth"></div></div>
+<dl id="identity"></dl>
+<div class="slip-columns"><section><h2>Earnings</h2><dl id="earnings"></dl></section><section><h2>Deductions</h2><dl id="slipDeductions"></dl></section></div>
+<div class="slip-net"><span>Net pay</span><strong id="slipNet"></strong></div>
+</article></dialog>
+<style>
+.export-link{display:inline-block;border-radius:9px;padding:10px 13px;background:#e9f0f1;color:var(--ink);font-size:.875rem;font-weight:650;text-decoration:none}
+.export-link[aria-disabled="true"]{opacity:.45}
+#csvText{width:100%;min-height:10rem}
+#preview{color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(720px,95vw);max-height:90vh}
+#preview::backdrop{background:#102a3699}
+.preview-help{font-size:.875rem}
+.slip-head h1{font-size:1.8rem}
+.slip-net{margin-top:16px;font-weight:750}
+@page{size:A4;margin:15mm}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:white;font-size:10pt}
+ body>header,body>main{display:none}
+ #preview{display:block!important;position:static;width:auto;max-width:none;max-height:none;overflow:visible;border:0;padding:0;margin:0}
+ #preview::backdrop,.preview-actions,.preview-help{display:none!important}
+ .slip-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 0 14px;border-bottom:3px solid #116952}
+ .slip-head p{font-weight:750;margin:0 0 4px;overflow-wrap:anywhere}
+ .slip-head h1{font-size:24pt}
+ #slipMonth{font-weight:700;white-space:nowrap}
+ #identity{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:16px 0}
+ #identity div{display:block;min-width:0;border:0;padding:0}
+ #identity dt{color:#4b6073}
+ #identity dd{white-space:normal;overflow-wrap:anywhere}
+ .slip-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ .slip-columns section{border:1px solid #dbe5e9;border-radius:9px;overflow:hidden;break-inside:avoid}
+ .slip-columns h2{background:#e8f3f0;margin:0;padding:8px 11px;font-size:11pt}
+ .slip-columns dl{padding:0 11px}
+ .slip-columns dl div:last-child{border:0;font-weight:750;color:#116952}
+ .slip-net{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:11px 14px;border:2px solid #116952;border-radius:9px;color:#116952;font-weight:750;break-inside:avoid}
+ .slip-net strong{font-size:16pt}
+}
+</style>
+<script>
+const groups=[
+['Monthly earnings',[['basic','Basic',0],['da','Dearness allowance',0],['hra','House rent allowance',0],['other','Other earnings',0],['ot','Overtime amount (manual)',0],['bonus','Bonus / incentive',0]]],
+['Provident Fund',[['pf','PF calculation',['Capped at ₹15,000','Full PF wages','Disabled']],['pfW','PF wage override',null,'Defaults to Basic + DA'],['rate','PF rate (employee & employer)',['12%','10%']],['eps','EPS membership',['Eligible','Not eligible']],['vpf','Extra employee VPF',0]]],
+['Employee State Insurance',[['esi','ESI coverage',['Auto','Continue coverage','Disabled']],['limit','ESI ceiling',['₹21,000','₹25,000 (eligible PwD)']],['coverage','ESI coverage wage override',null,'Defaults to gross minus OT'],['esiW','ESI contribution wage override',null,'Defaults to gross'],['daily','Average daily ESI wage',null,'Leave blank if exemption does not apply']]],
+['Other payroll items',[['tds','TDS',0],['ded','Other deductions',0],['cost','Other employer costs',0]]]];
+const el=id=>document.getElementById(id);
+for(const [name,fields] of groups){
+ const group=document.createElement('fieldset');
+ group.innerHTML='<legend>'+name+'</legend><div class="fields"></div>';
+ for(const [id,label,initial,hint] of fields){
+  const item=document.createElement('label');
+  item.htmlFor=id;
+  item.textContent=label;
+  if(Array.isArray(initial)){
+   const select=document.createElement('select');
+   initial.forEach((choice,index)=>select.add(new Option(choice,index)));
+   select.id=id; item.append(select);
+  }else{
+   const input=document.createElement('input');
+   Object.assign(input,{id,type:'number',min:0,max:100000000,step:'0.01',defaultValue:'',placeholder:hint??''});
+   item.append(input);
+  }
+  group.lastElementChild.append(item);
+ }
+ el('fields').append(group);
+}
+const n=id=>Number(el(id).value);
+const optional=(id,fallback)=>el(id).value===''?fallback:n(id);
+const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2,minimumFractionDigits:0});
+const rupees=value=>money.format(value);
+const cents=value=>Math.round(value*100)/100;
+let exportRows=[];
+function render(id,rows){el(id).innerHTML=rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+rupees(value)+'</dd></div>').join('');}
+function configureProfessionalTax(){
+ const state=el('ptState').value;
+ const automatic=state!=='manual';
+ for(const [field,input,show] of [
+  ['ptManualField','pt',!automatic],['ptWageField','ptWage',automatic],
+  ['ptAnnualField','ptAnnual',state==='jh'],['ptCategoryField','ptCategory',state==='mh'],
+  ['ptExemptField','ptExempt',automatic]
+ ]){
+  el(field).hidden=!show;
+  el(input).disabled=!show;
+ }
+ return state;
+}
+function professionalTax(state,gross){
+ const wage=optional('ptWage',gross);
+ if(state==='manual')return [n('pt'),'Enter the monthly PT amount for this payroll.'];
+ if(el('ptExempt').value==='yes')return [0,'Employee exemption selected.'];
+ if(state==='jh'){
+  const annual=optional('ptAnnual',cents(wage*12));
+  const tax=annual<=300000?0:annual<=500000?1200:annual<=800000?1800:annual<=1000000?2100:2500;
+  return [cents(tax/12),'Jharkhand annual wages '+rupees(annual)+' · annual PT '+rupees(tax)+' · monthly estimate'];
+ }
+ if(state==='mh'){
+  const women=el('ptCategory').value==='women';
+  const aboveTop=wage>(women?25000:10000);
+  const month=el('month').value;
+  if(aboveTop&&!month)return [null,'Choose the salary month to calculate Maharashtra PT, including the February rate.'];
+  const tax=aboveTop?(month.endsWith('-02')?300:200):(!women&&wage>7500?175:0);
+  return [tax,'Maharashtra monthly PT on '+rupees(wage)+(aboveTop&&month.endsWith('-02')?' · February rate':'')];
+ }
+ const tax=wage<=15000?0:wage<=20000?150:200;
+ return [tax,(state==='tg'?'Telangana':'Andhra Pradesh')+' monthly PT on '+rupees(wage)];
+}
+function calculate(){
+ const form=el('form');
+ const state=configureProfessionalTax();
+ const attendance=n('mode')===1;
+ el('attendance').hidden=!attendance;
+ el('ot').disabled=attendance;
+ for(const id of ['days','paid','hours','hourly'])el(id).disabled=!attendance;
+ el('days').required=attendance;
+ el('paid').required=attendance;
+ const invalidDays=attendance&&n('paid')>n('days');
+ let invalid=invalidDays||[...form.querySelectorAll('input:enabled')].some(input=>!input.validity.valid);
+ el('print').disabled=invalid;
+ el('attendanceNote').textContent=attendance
+  ? 'Enter full-month Basic, DA, HRA and other earnings below. Bonus stays at the amount entered. OT = hours × hourly rate.'
+  : 'Enter earned amounts and overtime directly below.';
+ const factor=attendance?n('paid')/n('days'):1;
+ const earned=id=>cents(n(id)*factor);
+ const ot=attendance?cents(n('hours')*n('hourly')):n('ot');
+ const earnings=[['Basic',earned('basic')],['DA',earned('da')],['HRA',earned('hra')],['Other earnings',earned('other')],['Overtime',ot],['Bonus / incentive',n('bonus')]];
+ const gross=cents(earnings.reduce((sum,[,value])=>sum+value,0));
+ const [pt,ptNote]=professionalTax(state,gross);
+ invalid=invalid||pt===null;
+ el('print').disabled=invalid;
+ el('ptNote').textContent=ptNote;
+ if(invalid){
+  el('error').textContent=invalidDays?'Payable days cannot exceed salary days.':pt===null?ptNote:'Check the amounts and attendance values entered.';
+  for(const id of ['net','annual','employee','employer','basis','formulas'])el(id).textContent='';
+  el('csv').removeAttribute('href');
+  el('csv').setAttribute('aria-disabled','true');
+  el('copyCsv').disabled=true;
+  el('exportStatus').textContent='Correct the highlighted payroll inputs to export.';
+  el('csvText').hidden=true;
+  el('payslip').querySelectorAll('dl').forEach(list=>list.replaceChildren());
+  for(const id of ['slipNet','slipCompany','slipMonth'])el(id).textContent='';
+  return;
+ }
+ el('error').textContent='';
+ el('csv').removeAttribute('aria-disabled');
+ el('copyCsv').disabled=false;
+ el('exportStatus').textContent='';
+ const pfWage=optional('pfW',cents(earned('basic')+earned('da')));
+ if(attendance)el('attendanceNote').textContent+=' Payable days '+n('paid')+' / '+n('days')+' · Earned gross '+rupees(gross)+' · OT '+rupees(ot);
+ const pfBase=[Math.min(pfWage,15000),pfWage,0][n('pf')];
+ const pf=Math.round(pfBase*(n('rate')===0?0.12:0.10));
+ const eps=n('eps')===0?Math.min(pf,Math.round(Math.min(pfBase,15000)*0.0833)):0;
+ const esiLimit=n('limit')===0?21000:25000;
+ const esiActive=n('esi')===1||(n('esi')===0&&optional('coverage',cents(gross-ot))<=esiLimit);
+ const esiBase=esiActive?optional('esiW',gross):0;
+ const exempt=el('daily').value!==''&&n('daily')<=176;
+ const esi=exempt?0:Math.ceil(cents(esiBase)*100*75/1000000-1e-9);
+ const employerEsi=Math.ceil(cents(esiBase)*100*325/1000000-1e-9);
+ const vpf=n('pf')===2?0:n('vpf');
+ const deductions=cents(pf+vpf+esi+pt+n('tds')+n('ded'));
+ const net=cents(gross-deductions);
+ const totalCost=cents(gross+pf+employerEsi+n('cost'));
+ const employee=[['Gross earnings',gross],['Employee PF',pf],['Extra VPF',vpf],['Employee ESIC',esi],['Professional Tax',pt],['TDS',n('tds')],['Other deductions',n('ded')],['Total deductions',deductions]];
+ const employer=[['Employer EPF',pf-eps],['Employer EPS',eps],['Employer ESIC',employerEsi],['Other employer costs',n('cost')],['Monthly employer cost',totalCost],['Annualized employer cost',cents(totalCost*12)]];
+ render('earnings',[...earnings,['Gross earnings',gross]]);
+ render('slipDeductions',employee.slice(1));
+ el('slipNet').textContent=rupees(net);
+ el('slipCompany').textContent=el('site').value.trim();
+ el('slipMonth').textContent=el('month').value
+  ? new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(new Date(el('month').value+'-01T12:00:00'))
+  : '';
+ const identity=[['Employee',el('name').value],['Employee ID',el('empId').value],['Designation',el('designation').value],['Payable days',attendance?n('paid')+' / '+n('days'):'']];
+ el('identity').replaceChildren(...identity.filter(([,value])=>value.trim()).map(([label,value])=>{
+  const row=document.createElement('div');
+  const term=document.createElement('dt');
+  const detail=document.createElement('dd');
+  term.textContent=label;
+  detail.textContent=value.trim();
+  row.append(term,detail);
+  return row;
+ }));
+ render('employee',employee);
+ el('formulas').replaceChildren(...[
+  'Employee PF: '+rupees(pfBase)+' × '+(n('rate')===0?'12%':'10%')+' = '+rupees(pf),
+  esiActive?(exempt?'Employee ESIC: exempt on average daily wage.':'Employee ESIC: '+rupees(esiBase)+' × 0.75%, rounded up = '+rupees(esi)):'ESIC: coverage disabled or wages above the selected ceiling.',
+  'Professional Tax: '+ptNote+' · '+rupees(pt)
+ ].map(text=>{
+  const item=document.createElement('li');
+  item.textContent=text;
+  return item;
+ }));
+ render('employer',employer);
+ el('net').textContent=rupees(net);
+ el('annual').textContent='Annualized in-hand · '+rupees(cents(net*12));
+ el('basis').textContent='PF wage used '+rupees(pfBase)+' · ESIC '+(esiActive?'active on '+rupees(esiBase):'inactive')+(esiActive&&exempt?' · employee share exempt':'');
+ if(net<0)el('error').textContent='Total deductions exceed gross earnings. Review the payroll inputs.';
+ exportRows=[...employee,['Monthly in-hand',net],...employer];
+ el('csvText').value='Item,Amount (INR)\r\n'+exportRows.map(row=>row.join(',')).join('\r\n');
+ el('csv').href='data:text/csv;charset=utf-8,'+encodeURIComponent(el('csvText').value);
+}
+el('form').addEventListener('submit',event=>event.preventDefault());
+el('form').addEventListener('input',calculate);
+el('form').addEventListener('reset',()=>queueMicrotask(calculate));
+el('print').onclick=()=>el('preview').showModal();
+el('printNow').onclick=()=>window.print();
+el('closePreview').onclick=()=>el('preview').close();
+el('csv').onclick=()=>{
+ if(el('csv').hasAttribute('href'))el('exportStatus').textContent='If the download is blocked, open Payroll Desk in a browser tab or use View CSV text.';
+};
+el('copyCsv').onclick=()=>{
+ const output=el('csvText');
+ output.hidden=false;
+ output.focus();
+ output.select();
+ el('exportStatus').textContent='CSV selected. Press Ctrl+C (Windows) or ⌘+C (Mac) to copy.';
+};
+calculate();
+</script></html>
